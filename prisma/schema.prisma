@@ -1,0 +1,77 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  extensions = [vector]
+}
+
+model User {
+  id            String         @id @default(uuid())
+  clerkId       String         @unique
+  email         String         @unique
+  firstName     String?
+  lastName      String?
+  imageUrl      String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  agents        Agent[]
+  conversations Conversation[]
+}
+
+model Agent {
+  id              String         @id @default(uuid())
+  name            String
+  description     String         @default("")
+  systemPrompt    String
+  modelPreference String         @default("claude-3-5-sonnet-20240620")
+  isPublic        Boolean        @default(false)
+  creatorId       String
+  creator         User           @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  conversations   Conversation[]
+  files           File[]
+}
+
+model File {
+  id        String   @id @default(uuid())
+  url       String
+  name      String
+  agentId   String
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  chunks    Chunk[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Chunk {
+  id        String                 @id @default(uuid())
+  content   String
+  embedding Unsupported("vector(384)")?
+  fileId    String
+  file      File                   @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  createdAt DateTime               @default(now())
+}
+
+model Conversation {
+  id        String    @id @default(uuid())
+  agentId   String
+  agent     Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  Message[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  role           String       // "user" | "assistant" | "system"
+  content        String
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+}
